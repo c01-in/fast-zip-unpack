@@ -1,77 +1,68 @@
 # fast-zip-unpack
 
-Extractor for large media ZIP files, optimized for:
+Fast ZIP extraction for large media workflows on NAS/FnOS.
 
-- `store` (method `0`): direct byte-copy.
-- `deflate` (method `8`): streaming inflate.
+`fast-zip-unpack` is built for archives that contain huge video files (`.mkv`, `.mp4`, `.ts`) where speed and automation matter more than GUI features.
 
-Default behavior keeps source ZIP after successful extraction.
+- Supports `store` (method `0`) with direct byte copy.
+- Supports `deflate` (method `8`) with streaming inflate.
+- Folder watch mode with stability window (avoids active downloads).
+- Docker-first deployment for self-hosted/NAS environments.
+- Default behavior keeps source ZIP files safe.
 
-## Local CLI
+## Why This Exists
 
-Install:
+Many media pipelines receive ZIP files in watched folders. Native extractors are often:
 
-```powershell
-cd C:\Users\Administrator\Documents\git\fast-zip-unpack
-python -m pip install -e .
+- Too manual (click-heavy for batch workloads)
+- Too CPU-heavy for NAS background jobs
+- Unsafe for in-progress downloads
+
+This tool solves that with a CLI + container worker model.
+
+## Quick Start (1 Minute)
+
+```bash
+docker run --rm -v /mnt/data:/data fast-zip-unpack:latest /data/incoming --recursive
 ```
+
+That starts `watch` mode and automatically extracts stable ZIP files.
+
+## Commands
 
 Inspect one ZIP:
 
-```powershell
-fzu inspect "C:\data\01.zip"
+```bash
+fzu inspect /data/01.zip
 ```
 
 Extract one ZIP:
 
-```powershell
-fzu extract "C:\data\01.zip" -o "C:\data\out"
+```bash
+fzu extract /data/01.zip -o /data/out
 ```
 
-Process all ZIP files in one folder once:
+Watch one or more folders:
 
-```powershell
-fzu folder "C:\data\incoming" -o "C:\data\out"
+```bash
+fzu watch /data/incomingA /data/incomingB --recursive
 ```
 
-Process all ZIP files in one folder once, unzip to the same directory as each ZIP (default):
+Delete source ZIP after extraction (optional):
 
-```powershell
-fzu folder "C:\data\incoming"
+```bash
+fzu watch /data/incoming --recursive --delete-source
 ```
 
-Watch one folder continuously (recursive):
+## Folder Watch Safety
 
-```powershell
-fzu watch "C:\data\incoming" --recursive
-```
+`watch` mode is designed for download folders:
 
-Watch multiple folders continuously:
-
-```powershell
-fzu watch "C:\data\incomingA" "D:\downloads\zip_inbox" --recursive
-```
-
-Delete source ZIP after extraction:
-
-```powershell
-fzu watch "C:\data\incoming" --recursive --delete-source
-```
-
-## Download-Safety Strategy
-
-`watch` mode avoids processing active downloads by requiring ZIP files to stay unchanged for a stability window:
-
-- Tracks both file size and mtime.
-- Only processes files unchanged for `--stable-seconds` (default `45`).
-- Scans on `--scan-interval` (default `10` seconds).
-- If a ZIP is incomplete/corrupted at current fingerprint, it will not retry until that file changes.
-
-Tune example:
-
-```powershell
-fzu watch "C:\data\incoming" --recursive --stable-seconds 120 --scan-interval 15
-```
+- Waits for unchanged file `size + mtime` before processing
+- Uses `--stable-seconds` (default `45`)
+- Scans with `--scan-interval` (default `10`)
+- Retries unchanged failed fingerprints after `--error-retry-seconds` (default `300`)
+- Treats “target already exists” as processed (prevents repeated noise)
 
 ## Docker
 
@@ -81,47 +72,39 @@ Build:
 docker build -t fast-zip-unpack:latest .
 ```
 
-This image defaults to `watch` mode, so pass one or more folders:
+Run watch mode:
 
 ```bash
 docker run --rm -v /mnt/data:/data fast-zip-unpack:latest /data/incoming --recursive
 ```
 
-With custom stability settings:
+Run one-shot folder mode:
 
 ```bash
-docker run --rm -v /mnt/data:/data fast-zip-unpack:latest /data/incoming --recursive --stable-seconds 120 --scan-interval 15
+docker run --rm --entrypoint fzu -v /mnt/data:/data fast-zip-unpack:latest folder /data/incoming
 ```
 
-Watch multiple folders in Docker:
+## Environment Variables
 
-```bash
-docker run --rm -v /mnt/data:/data fast-zip-unpack:latest /data/incoming /data/incoming2 --recursive
-```
+These can be set in FnOS/Docker UI:
 
-Run one-shot folder mode in Docker:
+- `FZU_WATCH_FOLDERS` (default: `/data`)  
+  Multiple folders: `/data/a,/data/b`
+- `FZU_RECURSIVE` (default: `1`)
+- `FZU_DELETE_SOURCE` (default: `0`)
+- `FZU_STABLE_SECONDS` (default: `45`)
+- `FZU_SCAN_INTERVAL` (default: `10`)
+- `FZU_ERROR_RETRY_SECONDS` (default: `300`)
+- `FZU_OUTPUT_DIR` (optional; default extracts to the same directory as each ZIP)
 
-```bash
-docker run --rm --entrypoint fzu -v /mnt/data:/data fast-zip-unpack:latest folder /data/incoming -o /data/out
-```
+## FnOS Notes
 
-## FnOS Control Panel Settings
+- No port mapping is required.
+- Access is controlled by storage mapping, not env vars.
+- Example mapping: host share `NAS` -> container `/nas`
+- Then set: `FZU_WATCH_FOLDERS=/nas/Videos/...`
 
-If you start from FnOS UI (container create page), use these rules:
-
-- Port mapping: leave empty (this container is a worker, no service port).
-- Storage mapping decides access scope. Environment variables do not grant filesystem permissions.
-- To access all user folders, map host `/` to container `/hostfs` (read-write) and run container as root (`uid=0`, `gid=0`).
-- Recommended env defaults:
-  - `FZU_WATCH_FOLDERS=/hostfs`
-  - `FZU_RECURSIVE=1`
-  - `FZU_DELETE_SOURCE=0`
-  - `FZU_STABLE_SECONDS=90`
-  - `FZU_SCAN_INTERVAL=10`
-  - `FZU_ERROR_RETRY_SECONDS=300`
-- If you want narrower scope, replace `/` with specific NAS roots (for example `/vol1` -> `/hostfs/vol1`) and set `FZU_WATCH_FOLDERS` accordingly.
-
-## Deploy To FnOS
+## Deploy To FnOS (SSH Helper)
 
 Put SSH settings in `.env`:
 
@@ -132,14 +115,17 @@ SSH_USER=your-admin-user
 SSH_PASSWORD=your_password
 ```
 
-Deploy and build image on FnOS:
+Deploy/build remotely:
 
 ```powershell
 python scripts\deploy_fnos.py --project-root . --dotenv .env
 ```
 
-Remote project path default:
+## Release
 
-```text
-/home/<SSH_USER>/fast-zip-unpack
-```
+Current release target: `v0.1.0`  
+See `RELEASE_NOTES_v0.1.0.md`.
+
+## License
+
+[MIT](LICENSE)
