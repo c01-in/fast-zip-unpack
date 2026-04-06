@@ -4,17 +4,17 @@ Fast ZIP extraction for large media workflows on NAS/FnOS.
 
 `fast-zip-unpack` is built for archives that contain huge video files (`.mkv`, `.mp4`, `.ts`) where speed and automation matter more than GUI features.
 
-- Supports `store` (method `0`) with direct byte copy.
-- Supports `deflate` (method `8`) with streaming inflate.
-- Folder watch mode with stability window (avoids active downloads).
-- Docker-first deployment for self-hosted/NAS environments.
-- Default behavior keeps source ZIP files safe.
+- Supports `store` (method `0`) with direct byte copy
+- Supports `deflate` (method `8`) with streaming inflate
+- Folder watch mode with stability window (avoids active downloads)
+- Docker-first deployment for self-hosted/NAS environments
+- Default behavior keeps source ZIP files safe
 
 ## Why This Exists
 
 Many media pipelines receive ZIP files in watched folders. Native extractors are often:
 
-- Too manual (click-heavy for batch workloads)
+- Too manual for batch workloads
 - Too CPU-heavy for NAS background jobs
 - Unsafe for in-progress downloads
 
@@ -62,7 +62,7 @@ fzu watch /data/incoming --recursive --delete-source
 - Uses `--stable-seconds` (default `45`)
 - Scans with `--scan-interval` (default `10`)
 - Retries unchanged failed fingerprints after `--error-retry-seconds` (default `300`)
-- Treats “target already exists” as processed (prevents repeated noise)
+- Treats "target already exists" as processed (prevents repeated noise)
 
 ## Docker
 
@@ -88,7 +88,7 @@ docker run --rm --entrypoint fzu -v /mnt/data:/data fast-zip-unpack:latest folde
 
 These can be set in FnOS/Docker UI:
 
-- `FZU_WATCH_FOLDERS` (default: `/data`)  
+- `FZU_WATCH_FOLDERS` (default: `/data`)
   Multiple folders: `/data/a,/data/b`
 - `FZU_RECURSIVE` (default: `1`)
 - `FZU_DELETE_SOURCE` (default: `0`)
@@ -99,8 +99,8 @@ These can be set in FnOS/Docker UI:
 
 ## FnOS Notes
 
-- No port mapping is required.
-- Access is controlled by storage mapping, not env vars.
+- No port mapping is required
+- Access is controlled by storage mapping, not env vars
 - Example mapping: host share `NAS` -> container `/nas`
 - Then set: `FZU_WATCH_FOLDERS=/nas/Videos/...`
 
@@ -121,10 +121,13 @@ Deploy/build remotely:
 python scripts\deploy_fnos.py --project-root . --dotenv .env
 ```
 
-## Release
+## Release Workflow
 
-Current release target: `v0.1.0`  
-See `RELEASE_NOTES_v0.1.0.md`.
+Releases are managed on GitHub:
+
+- Tag and merge via PR workflow
+- Use GitHub release comments/notes
+- Prefer GitHub auto-generated release notes
 
 ## License
 
