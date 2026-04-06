@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fast-zip-unpack"
+version = "0.1.0"
+description = "Fast extractor for ZIP files that contain large STORED media files."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "colin", email = "colinhebe@gmail.com" }]
+license = { text = "MIT" }
+dependencies = []
+
+[project.urls]
+Homepage = "https://c01-in.github.io/"
+
+[project.scripts]
+fzu = "fast_zip_unpack.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]

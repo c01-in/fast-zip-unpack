@@ -1,0 +1,15 @@
+services:
+  fast-zip-unpack:
+    build: .
+    image: fast-zip-unpack:latest
+    user: "0:0"
+    environment:
+      - FZU_WATCH_FOLDERS=/hostfs
+      - FZU_RECURSIVE=1
+      - FZU_DELETE_SOURCE=0
+      - FZU_STABLE_SECONDS=90
+      - FZU_SCAN_INTERVAL=10
+      - FZU_ERROR_RETRY_SECONDS=300
+    volumes:
+      - /:/hostfs
+    restart: unless-stopped
